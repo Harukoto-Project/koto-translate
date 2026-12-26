@@ -170,3 +170,19 @@ fn rejects_foreign_urls_and_names() {
     assert!(file_name("a.msi").is_err());
     assert!(file_name(".exe").is_err());
 }
+
+#[test]
+fn keeps_shortcut_creation_for_a_first_install() {
+    let root = crate::store::temp_dir();
+    let portable = root.join("portable");
+    let installed = root.join("installed");
+    std::fs::create_dir_all(&portable).unwrap();
+    std::fs::create_dir_all(&installed).unwrap();
+    std::fs::write(installed.join("uninstall.exe"), "x").unwrap();
+    assert_eq!(installer_args(&[&portable]), ["/P", "/R"]);
+    assert_eq!(
+        installer_args(&[&portable, &installed]),
+        ["/P", "/R", "/UPDATE"]
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

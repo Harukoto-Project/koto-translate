@@ -181,6 +181,14 @@ pub async fn install_update(
         .app_cache_dir()
         .map_err(|_| message(save_failed()))?
         .join("updates");
+    let running = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(Path::to_path_buf));
+    let default = app
+        .path()
+        .local_data_dir()
+        .ok()
+        .map(|path| path.join(&app.package_info().name));
     let task = async {
         let latest = state
             .updates
@@ -195,8 +203,12 @@ pub async fn install_update(
     };
     let path = state.cancellable(request_id, task).await.map_err(message)?;
     let _ = on_progress.send(InstallProgress::Launching);
+    let install_dirs: Vec<&Path> = [&running, &default]
+        .into_iter()
+        .filter_map(|dir| dir.as_deref())
+        .collect();
     Command::new(path)
-        .args(["/P", "/R", "/UPDATE"])
+        .args(update::installer_args(&install_dirs))
         .spawn()
         .map_err(|_| "インストーラーを起動できませんでした。".to_owned())?;
     app.exit(0);

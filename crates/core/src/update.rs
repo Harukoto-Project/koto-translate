@@ -1,4 +1,5 @@
 use std::future::Future;
+use std::path::Path;
 
 use chrono::DateTime;
 use semver::Version;
@@ -334,6 +335,17 @@ pub fn select_installer(latest: &LatestRelease) -> Result<Installer> {
         size,
         sha256,
     })
+}
+
+pub fn installer_args(install_dirs: &[&Path]) -> &'static [&'static str] {
+    if install_dirs
+        .iter()
+        .any(|dir| dir.join("uninstall.exe").is_file())
+    {
+        &["/P", "/R", "/UPDATE"]
+    } else {
+        &["/P", "/R"]
+    }
 }
 
 pub struct Verifier {
