@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="#3d5e99"/>
+  <g fill="#ffffff">
+    <rect x="472" y="176" width="80" height="104" rx="40"/>
+    <rect x="232" y="312" width="560" height="76" rx="38"/>
+    <rect x="316" y="438" width="392" height="68" rx="34"/>
+    <rect x="316" y="550" width="392" height="68" rx="34"/>
+    <path fill-rule="evenodd" d="M348 666h328a36 36 0 0 1 36 36v126a36 36 0 0 1-36 36H348a36 36 0 0 1-36-36V702a36 36 0 0 1 36-36zm40 72v54h248v-54z"/>
+  </g>
+</svg>
