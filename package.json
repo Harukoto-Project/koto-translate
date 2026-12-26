@@ -1,0 +1,22 @@
+{
+  "name": "koto-translate",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev": "pnpm --filter koto-translate-ui dev",
+    "build": "pnpm --filter koto-translate-ui build",
+    "tauri": "tauri",
+    "lint": "pnpm --filter koto-translate-ui lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm --filter koto-translate-ui typecheck",
+    "test": "node --test \"scripts/*.test.mjs\" && pnpm --filter koto-translate-ui test"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "prettier": "^3.10.3"
+  }
+}
