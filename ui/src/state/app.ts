@@ -30,6 +30,8 @@ import type {
   Section,
 } from './types';
 
+const HISTORY_LIMIT = 500;
+
 const EMPTY_SESSION: Session = {
   text: '',
   context: '',
@@ -141,7 +143,7 @@ export function createApp(backend: Backend) {
     store.set({
       history: exists
         ? history.map((other) => (other.id === entry.id ? entry : other))
-        : [entry, ...history],
+        : [entry, ...history].slice(0, HISTORY_LIMIT),
     });
   }
 
@@ -218,7 +220,16 @@ export function createApp(backend: Backend) {
           settings: { ...state().settings },
         });
       } catch (error) {
-        store.set({ settings: previous, settingsError: errorMessage(error) });
+        const current = state().settings;
+        const reverted = Object.fromEntries(
+          Object.entries(patch)
+            .filter(([key, value]) => current[key as keyof Settings] === value)
+            .map(([key]) => [key, previous[key as keyof Settings]]),
+        );
+        store.set({
+          settings: { ...current, ...reverted },
+          settingsError: errorMessage(error),
+        });
       }
     });
     await settingsWrites;
@@ -657,6 +668,7 @@ export function createApp(backend: Backend) {
         });
         store.set({ keys: { ...state().keys, [account]: status } });
       }
+      if (state().drafts[provider] !== draft) return;
       const drafts = { ...state().drafts };
       delete drafts[provider];
       store.set({ drafts });
