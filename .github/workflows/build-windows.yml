@@ -100,6 +100,7 @@ jobs:
           files=("$ASSET_DIR"/*.exe latest.json)
           if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+            gh release edit "$RELEASE_TAG" --draft=false
           elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
             gh release create "$RELEASE_TAG" "${files[@]}" --verify-tag --title "$RELEASE_TAG" --notes-file "$NOTES_FILE"
           else
