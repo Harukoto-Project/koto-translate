@@ -68,7 +68,7 @@ if (
     directory: required('ASSET_DIR'),
     repository: required('GITHUB_REPOSITORY'),
     tag: required('RELEASE_TAG'),
-    commit: required('GITHUB_SHA'),
+    commit: process.env.RELEASE_COMMIT || required('GITHUB_SHA'),
     version: readVersion(readFileSync('Cargo.toml', 'utf8')),
     committedAt: required('COMMITTED_AT'),
     pubDate: new Date().toISOString(),

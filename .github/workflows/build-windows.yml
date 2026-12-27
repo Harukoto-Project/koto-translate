@@ -6,12 +6,6 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-    paths:
-      - '.github/workflows/build-windows.yml'
-      - 'src-tauri/**'
-      - 'crates/**'
-      - 'Cargo.lock'
-      - 'scripts/**'
 
 permissions:
   contents: read
@@ -64,7 +58,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -74,8 +68,13 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ASSET_DIR: artifacts
       NOTES_FILE: notes.md
+      RELEASE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -87,7 +86,10 @@ jobs:
       - name: Prepare release information
         run: |
           echo "COMMITTED_AT=$(git show -s --format=%cI HEAD)" >> "$GITHUB_ENV"
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "RELEASE_TAG=pr-$PR_NUMBER" >> "$GITHUB_ENV"
+            printf 'PR #%s: %s\n\n%s\n' "$PR_NUMBER" "$PR_TITLE" "$(git show -s --format=%s HEAD)" > "$NOTES_FILE"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
             echo "RELEASE_TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
             gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f "tag_name=$GITHUB_REF_NAME" --jq .body > "$NOTES_FILE"
           else
@@ -98,7 +100,14 @@ jobs:
       - name: Publish release
         run: |
           files=("$ASSET_DIR"/*.exe latest.json)
-          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+              gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+              gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false --target "$RELEASE_COMMIT" --title "$RELEASE_TAG" --notes-file "$NOTES_FILE"
+            else
+              gh release create "$RELEASE_TAG" "${files[@]}" --prerelease --latest=false --target "$RELEASE_COMMIT" --title "$RELEASE_TAG" --notes-file "$NOTES_FILE"
+            fi
+          elif gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
             gh release edit "$RELEASE_TAG" --draft=false
           elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
