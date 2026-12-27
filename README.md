@@ -136,7 +136,7 @@ SHA-256 の検証はダウンロードの破損や差し替えを検出するも
 
 ### 自動リリース
 
-`main` への push のたびに GitHub Actions が Windows 版をビルドし、`build-<コミットの先頭 7 文字>` という Release を作成します。Release にはインストーラー、実行ファイル、`latest.json`(バージョン、コミット、各ファイルの SHA-256)が含まれます。`v` で始まるタグの push では、そのタグ名で Release を作成します。
+`main` への push のたびに GitHub Actions が Windows 版をビルドし、`build-<コミットの先頭 7 文字>` という Release を作成します。Release にはインストーラー、実行ファイル、`latest.json`(バージョン、コミット、各ファイルの SHA-256)が含まれます。`v` で始まるタグの push では、そのタグ名で Release を作成します。同じリポジトリの Pull Request では、Windows 版をビルドして `pr-<番号>` というプレリリースを作成し、Pull Request に push があるたびに成果物と対象コミットを更新します。プレリリースはアプリの更新確認の対象になりません。
 
 ## 開発
 

@@ -104,7 +104,11 @@ fn compares_without_metadata() {
 
 #[test]
 fn ignores_drafts_and_prereleases() {
-    for json in [r#"{"draft":true}"#, r#"{"prerelease":true}"#] {
+    for json in [
+        r#"{"draft":true}"#,
+        r#"{"prerelease":true}"#,
+        r#"{"tag_name":"pr-12","prerelease":true,"draft":false}"#,
+    ] {
         assert!(parse_release(json).unwrap().is_none());
     }
     assert!(parse_release("nope").is_err());

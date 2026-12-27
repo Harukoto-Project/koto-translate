@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -63,4 +71,55 @@ test('reads the workspace version', () => {
   const toml = '[workspace]\n\n[workspace.package]\nversion = "1.2.3"\n';
   assert.equal(readVersion(toml), '1.2.3');
   assert.throws(() => readVersion('[package]\nversion = "1.0.0"\n'));
+});
+
+test('describes a pull request prerelease', () => {
+  const installer = 'koto-translate_0.1.0_x64-setup.exe';
+  withFiles([installer, 'koto-translate.exe'], (directory) => {
+    const metadata = buildMetadata({ ...options, directory, tag: 'pr-12' });
+    assert.equal(metadata.tag, 'pr-12');
+    for (const asset of metadata.assets) {
+      assert.equal(
+        asset.url,
+        `https://github.com/Harukoto-Project/koto-translate/releases/download/pr-12/${asset.name}`,
+      );
+    }
+  });
+});
+
+test('records the release commit when it is given', () => {
+  const installer = 'koto-translate_0.1.0_x64-setup.exe';
+  withFiles([installer, 'koto-translate.exe'], (directory) => {
+    const notes = path.join(directory, 'notes.md');
+    writeFileSync(notes, 'notes');
+    copyFileSync(
+      fileURLToPath(new URL('../Cargo.toml', import.meta.url)),
+      path.join(directory, 'Cargo.toml'),
+    );
+    const script = fileURLToPath(
+      new URL('./release-metadata.mjs', import.meta.url),
+    );
+    const env = {
+      ...process.env,
+      ASSET_DIR: directory,
+      GITHUB_REPOSITORY: options.repository,
+      RELEASE_TAG: 'pr-12',
+      GITHUB_SHA: 'merge00commit',
+      COMMITTED_AT: options.committedAt,
+      NOTES_FILE: notes,
+    };
+    const run = (extra) => {
+      execFileSync(process.execPath, [script], {
+        cwd: directory,
+        env: { ...env, ...extra },
+      });
+      return JSON.parse(
+        readFileSync(path.join(directory, 'latest.json'), 'utf8'),
+      );
+    };
+    const head = run({ RELEASE_COMMIT: 'head111commit' });
+    assert.equal(head.commit, 'head111commit');
+    assert.equal(head.tag, 'pr-12');
+    assert.equal(run({ RELEASE_COMMIT: '' }).commit, 'merge00commit');
+  });
 });
